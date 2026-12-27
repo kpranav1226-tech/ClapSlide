@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import math
+import time
 from collections import deque
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QDragEnterEvent,
@@ -51,18 +52,22 @@ class StatusPill(QFrame):
         layout.setSpacing(7)
 
         self._dot = QWidget(self)
-        self._dot.setFixedSize(7, 7)
+        self._dot.setFixedSize(9, 9)
         self._label = QLabel(text, self)
         self._label.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
         layout.addWidget(self._dot)
         layout.addWidget(self._label)
+        self._pulse_timer = QTimer(self)
+        self._pulse_timer.setInterval(45)
+        self._pulse_timer.timeout.connect(self.update)
+        self._pulse_timer.start()
         self.set_state(text, SAGE)
 
     def set_state(self, text: str, hex_color: str) -> None:
         self._color = QColor(hex_color)
         self._label.setText(text.upper())
         self.setStyleSheet(
-            f"StatusPill {{ background-color: #FFFDFA; border: 1px solid {BORDER_STRONG}; border-radius: 6px; }}"
+            f"StatusPill {{ background-color: #1F1F1F; border: 1px solid {BORDER_STRONG}; border-radius: 6px; }}"
         )
         self._label.setStyleSheet(
             f"color: {TEXT_PRIMARY}; font-size: 10px; font-weight: 700; letter-spacing: 0.9px; border: none; background: transparent;"
@@ -75,9 +80,14 @@ class StatusPill(QFrame):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         dot_center = self._dot.geometry().center()
-        p.setBrush(self._color)
+        pulse = 0.5 + 0.5 * math.sin(time.monotonic() * 4.5)
+        halo_col = QColor(self._color)
+        halo_col.setAlpha(int(45 + 95 * pulse))
+        p.setBrush(halo_col)
         p.setPen(Qt.PenStyle.NoPen)
-        p.drawEllipse(QPointF(dot_center.x() + 0.5, dot_center.y() + 0.5), 3.6, 3.6)
+        p.drawEllipse(QPointF(dot_center.x() + 0.5, dot_center.y() + 0.5), 4.5 + pulse * 2.5, 4.5 + pulse * 2.5)
+        p.setBrush(self._color)
+        p.drawEllipse(QPointF(dot_center.x() + 0.5, dot_center.y() + 0.5), 3.4, 3.4)
 
 
 class LiveWaveformMeter(QWidget):
@@ -140,9 +150,9 @@ class LiveWaveformMeter(QWidget):
 
         bg_path = QPainterPath()
         bg_path.addRoundedRect(QRectF(rect), 7, 7)
-        p.fillPath(bg_path, QColor(BG_ELEVATED))
+        p.fillPath(bg_path, QColor(BG_INPUT))
 
-        border_col = QColor(ACCENT) if self._flash > 0.25 else QColor(BORDER_SUBTLE)
+        border_col = QColor(ACCENT) if self._flash > 0.25 else QColor(BORDER_STRONG)
         p.setPen(QPen(border_col, 1.1))
         p.drawPath(bg_path)
 
@@ -151,7 +161,7 @@ class LiveWaveformMeter(QWidget):
             return
 
         mid_y = inner.center().y()
-        p.setPen(QPen(QColor("#CFC6B6"), 1))
+        p.setPen(QPen(QColor("#272727"), 1))
         p.drawLine(inner.left(), mid_y, inner.right(), mid_y)
 
         # Symmetrical analog VU bars
@@ -171,7 +181,7 @@ class LiveWaveformMeter(QWidget):
             elif self._active:
                 color = QColor(TEXT_PRIMARY)
             else:
-                color = QColor("#B9AF9E")
+                color = QColor("#3A3A3A")
 
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(color)
@@ -200,6 +210,15 @@ class ClapRingIndicator(QWidget):
         self._pulse: float = 0.0
         self._center_text: str = "READY"
         self._sub_text: str = "Click Start to listen"
+        self._sweep_timer = QTimer(self)
+        self._sweep_timer.setInterval(33)
+        self._sweep_timer.timeout.connect(self._on_tick)
+        self._sweep_timer.start()
+
+    def _on_tick(self) -> None:
+        if self._active or self._pulse > 0.01:
+            self._pulse = max(0.0, self._pulse - 0.03)
+            self.update()
 
     def set_state(
         self,
@@ -237,7 +256,7 @@ class ClapRingIndicator(QWidget):
 
         # Outer precision dial plate
         dial_rect = QRectF(cx - outer_r, cy - outer_r, outer_r * 2, outer_r * 2)
-        p.setBrush(QColor("#F2ECE0"))
+        p.setBrush(QColor("#181818"))
         p.setPen(QPen(QColor(BORDER_STRONG), 1.5))
         p.drawEllipse(dial_rect)
 
@@ -247,13 +266,13 @@ class ClapRingIndicator(QWidget):
             is_major = (i % 6 == 0)
             r1 = outer_r - (12.0 if is_major else 8.0)
             r2 = outer_r - 3.0
-            p.setPen(QPen(QColor("#787165" if is_major else "#C5BBA8"), 1.6 if is_major else 1.0))
+            p.setPen(QPen(QColor("#8A8A8A" if is_major else "#333333"), 1.6 if is_major else 1.0))
             p.drawLine(
                 QPointF(cx + r1 * math.cos(angle), cy + r1 * math.sin(angle)),
                 QPointF(cx + r2 * math.cos(angle), cy + r2 * math.sin(angle)),
             )
 
-        # Active vermilion progress arc
+        # Active vermilion progress arc or live rotating scanner sweep
         arc_r = outer_r - 16.0
         arc_rect = QRectF(cx - arc_r, cy - arc_r, arc_r * 2, arc_r * 2)
         if self._pending_count > 0 or self._pulse > 0.15:
@@ -263,12 +282,17 @@ class ClapRingIndicator(QWidget):
             span = int(-max(0.18, self._progress) * 360 * 16)
             p.drawArc(arc_rect, 90 * 16, span)
         elif self._active:
-            p.setPen(QPen(QColor(SAGE), 2.5))
+            p.setPen(QPen(QColor("#272727"), 2.5))
             p.drawEllipse(arc_rect)
+            sweep_start = int((-time.monotonic() * 140.0 % 360.0) * 16)
+            sweep_pen = QPen(QColor(SAGE), 4.0)
+            sweep_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            p.setPen(sweep_pen)
+            p.drawArc(arc_rect, sweep_start, 75 * 16)
 
-        # Crisp ivory inner face
+        # Crisp dark inner face
         inner_r = outer_r * 0.72
-        p.setBrush(QColor("#FFFDFA"))
+        p.setBrush(QColor("#111111"))
         p.setPen(QPen(QColor(BORDER_SUBTLE), 1.2))
         p.drawEllipse(QPointF(cx, cy), inner_r, inner_r)
 
@@ -298,7 +322,7 @@ class ClapRingIndicator(QWidget):
         for i in range(3):
             dx = cx + (i - 1) * spacing
             lit = i < min(self._pending_count, 3)
-            p.setBrush(QColor(ACCENT if lit else "#E0D9CA"))
+            p.setBrush(QColor(ACCENT if lit else "#2E2E2E"))
             p.setPen(Qt.PenStyle.NoPen)
             p.drawEllipse(QPointF(dx, dot_y), 3.6, 3.6)
 
@@ -368,9 +392,9 @@ class DropZoneCard(QFrame):
 
     def _apply_style(self) -> None:
         if self._dragging:
-            bg, bd, style = "#FDF0EC", ACCENT, "solid"
+            bg, bd, style = "#291815", ACCENT, "solid"
         elif self._has_file:
-            bg, bd, style = "#F4F8F5", "#9BBBA6", "solid"
+            bg, bd, style = "#132219", SAGE, "solid"
         else:
             bg, bd, style = BG_INPUT, BORDER_STRONG, "dashed"
         self.setStyleSheet(

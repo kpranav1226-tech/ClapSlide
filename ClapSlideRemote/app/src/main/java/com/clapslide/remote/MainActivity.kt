@@ -35,6 +35,20 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -76,6 +90,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -132,12 +147,12 @@ private val LightPalette = Palette(
 )
 
 private val DarkPalette = Palette(
-    bg = Color(0xFF151412),
-    card = Color(0xFF1F1D1A),
-    stone = Color(0xFF2A2723),
-    ink = Color(0xFFF5F1E8),
-    muted = Color(0xFFA49D90),
-    border = Color(0xFF39352F),
+    bg = Color(0xFF000000),
+    card = Color(0xFF181818),
+    stone = Color(0xFF1F1F1F),
+    ink = Color(0xFFFFFFFF),
+    muted = Color(0xFF9B9B9B),
+    border = Color(0xFF313131),
 )
 
 private data class BtDeviceItem(val name: String, val mac: String, val bonded: Boolean)
@@ -225,7 +240,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private var totalSlides by mutableIntStateOf(0)
     private var deckName by mutableStateOf("")
 
-    private var darkMode by mutableStateOf(false)
+    private var darkMode by mutableStateOf(true)
     private var vibrateEnabled by mutableStateOf(true)
     private var shakeEnabled by mutableStateOf(true)
     private var volumeKeysEnabled by mutableStateOf(true)
@@ -251,7 +266,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         val prefs = getSharedPreferences("clapslide_bt", Context.MODE_PRIVATE)
         btMac = prefs.getString("bt_mac", btMac) ?: btMac
         btChannel = prefs.getInt("bt_ch", btChannel)
-        darkMode = prefs.getBoolean("dark_mode", false)
+        darkMode = prefs.getBoolean("dark_mode", true)
         vibrateEnabled = prefs.getBoolean("vib_on", true)
         shakeEnabled = prefs.getBoolean("shake_on", true)
         volumeKeysEnabled = prefs.getBoolean("vol_on", true)
@@ -278,57 +293,75 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             val pal = if (darkMode) DarkPalette else LightPalette
 
             Surface(modifier = Modifier.fillMaxSize(), color = pal.bg) {
-                if (showScanner) {
-                    BackHandler { showScanner = false }
-                    QrScannerScreen(
-                        pal = pal,
-                        onScanned = { payload ->
-                            showScanner = false
-                            handleScannedQr(payload)
-                        },
-                        onClose = { showScanner = false },
-                    )
-                } else if (!connected) {
-                    ConnectBluetoothScreen(
-                        pal = pal,
-                        devices = btDevices,
-                        scanning = scanningBt,
-                        status = statusMessage,
-                        darkMode = darkMode,
-                        onScanQr = { ensureCameraAndScan() },
-                        onScanDevices = { refreshBluetoothDevices(scanNearby = true) },
-                        onSelectDevice = { item ->
-                            btMac = item.mac
-                            ensureBtAndConnect(useToken = false)
-                        },
-                        onToggleDark = { toggleDark() },
-                    )
-                } else {
-                    RemoteScreen(
-                        pal = pal,
-                        currentSlide = currentSlide,
-                        totalSlides = totalSlides,
-                        deckName = deckName,
-                        lastAction = lastActionLabel,
-                        darkMode = darkMode,
-                        vibrateOn = vibrateEnabled,
-                        shakeOn = shakeEnabled,
-                        volumeOn = volumeKeysEnabled,
-                        camOn = camGestureEnabled,
-                        onToggleDark = { toggleDark() },
-                        onToggleVib = { vibrateEnabled = !vibrateEnabled; savePref("vib_on", vibrateEnabled) },
-                        onToggleShake = { shakeEnabled = !shakeEnabled; savePref("shake_on", shakeEnabled) },
-                        onToggleVol = { volumeKeysEnabled = !volumeKeysEnabled; savePref("vol_on", volumeKeysEnabled) },
-                        onToggleCam = { toggleCamGesture() },
-                        onCommand = { act, src -> sendCommand(act, src) },
-                        onCyclePointer = {
-                            pointerIdx = (pointerIdx + 1) % pointerStyles.size
-                            sendCommand("ptr:${pointerStyles[pointerIdx]}", "Pointer")
-                        },
-                        pointerStyle = pointerStyles[pointerIdx],
-                        onLaser = { x, y, active -> sendLaser(x, y, active) },
-                        onDisconnect = { disconnectBt("Disconnected.") },
-                    )
+                val screenKey = when {
+                    showScanner -> "scan"
+                    !connected -> "connect"
+                    else -> "remote"
+                }
+                AnimatedContent(
+                    targetState = screenKey,
+                    transitionSpec = {
+                        (fadeIn(tween(320)) + slideInVertically(tween(320)) { it / 16 }) togetherWith
+                            (fadeOut(tween(200)) + slideOutVertically(tween(200)) { -it / 24 })
+                    },
+                    label = "screenSwitch",
+                ) { target ->
+                    when (target) {
+                        "scan" -> {
+                            BackHandler { showScanner = false }
+                            QrScannerScreen(
+                                pal = pal,
+                                onScanned = { payload ->
+                                    showScanner = false
+                                    handleScannedQr(payload)
+                                },
+                                onClose = { showScanner = false },
+                            )
+                        }
+                        "connect" -> {
+                            ConnectBluetoothScreen(
+                                pal = pal,
+                                devices = btDevices,
+                                scanning = scanningBt,
+                                status = statusMessage,
+                                darkMode = darkMode,
+                                onScanQr = { ensureCameraAndScan() },
+                                onScanDevices = { refreshBluetoothDevices(scanNearby = true) },
+                                onSelectDevice = { item ->
+                                    btMac = item.mac
+                                    ensureBtAndConnect(useToken = false)
+                                },
+                                onToggleDark = { toggleDark() },
+                            )
+                        }
+                        else -> {
+                            RemoteScreen(
+                                pal = pal,
+                                currentSlide = currentSlide,
+                                totalSlides = totalSlides,
+                                deckName = deckName,
+                                lastAction = lastActionLabel,
+                                darkMode = darkMode,
+                                vibrateOn = vibrateEnabled,
+                                shakeOn = shakeEnabled,
+                                volumeOn = volumeKeysEnabled,
+                                camOn = camGestureEnabled,
+                                onToggleDark = { toggleDark() },
+                                onToggleVib = { vibrateEnabled = !vibrateEnabled; savePref("vib_on", vibrateEnabled) },
+                                onToggleShake = { shakeEnabled = !shakeEnabled; savePref("shake_on", shakeEnabled) },
+                                onToggleVol = { volumeKeysEnabled = !volumeKeysEnabled; savePref("vol_on", volumeKeysEnabled) },
+                                onToggleCam = { toggleCamGesture() },
+                                onCommand = { act, src -> sendCommand(act, src) },
+                                onCyclePointer = {
+                                    pointerIdx = (pointerIdx + 1) % pointerStyles.size
+                                    sendCommand("ptr:${pointerStyles[pointerIdx]}", "Pointer")
+                                },
+                                pointerStyle = pointerStyles[pointerIdx],
+                                onLaser = { x, y, active -> sendLaser(x, y, active) },
+                                onDisconnect = { disconnectBt("Disconnected.") },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -954,6 +987,19 @@ private fun RemoteScreen(
 ) {
     var dotX by remember { mutableFloatStateOf(-1f) }
     var dotY by remember { mutableFloatStateOf(-1f) }
+    var nextPressed by remember { mutableStateOf(false) }
+    val nextScale by animateFloatAsState(
+        targetValue = if (nextPressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "nextScale",
+    )
+    val inf = rememberInfiniteTransition(label = "beacon")
+    val beaconPulse by inf.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
+        label = "beaconPulse",
+    )
     var camStatus by remember { mutableStateOf("PALM: NEXT • FIST: FIRST • 👍: BACK") }
     var camHeightDp by remember { mutableFloatStateOf(152f) }
     var pointerHeightDp by remember { mutableFloatStateOf(205f) }
@@ -993,7 +1039,13 @@ private fun RemoteScreen(
         ) {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(Sage))
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .scale(0.85f + beaconPulse * 0.35f)
+                            .clip(CircleShape)
+                            .background(Sage.copy(alpha = beaconPulse))
+                    )
                     Text(
                         text = "BLUETOOTH CONNECTED • VOL↑/↓ • SHAKE • GESTURE",
                         fontSize = 9.sp,
@@ -1002,13 +1054,22 @@ private fun RemoteScreen(
                         color = pal.muted,
                     )
                 }
-                Text(
-                    text = if (totalSlides > 0) "$currentSlide / $totalSlides" else "-- / --",
-                    fontSize = 38.sp,
-                    fontWeight = FontWeight.Black,
-                    color = pal.ink,
-                    letterSpacing = (-1.0).sp,
-                )
+                AnimatedContent(
+                    targetState = if (totalSlides > 0) "$currentSlide / $totalSlides" else "-- / --",
+                    transitionSpec = {
+                        (fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 3 }) togetherWith
+                            fadeOut(tween(150))
+                    },
+                    label = "slideCounter",
+                ) { slideTxt ->
+                    Text(
+                        text = slideTxt,
+                        fontSize = 38.sp,
+                        fontWeight = FontWeight.Black,
+                        color = pal.ink,
+                        letterSpacing = (-1.0).sp,
+                    )
+                }
                 Text(
                     text = deckName.ifBlank { lastAction },
                     fontSize = 12.sp,
@@ -1124,8 +1185,9 @@ private fun RemoteScreen(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val cx = dotX * size.width
                     val cy = dotY * size.height
-                    drawCircle(color = Vermilion.copy(alpha = 0.35f), radius = 36f, center = Offset(cx, cy))
-                    drawCircle(color = Vermilion, radius = 15f, center = Offset(cx, cy))
+                    drawCircle(color = Vermilion.copy(alpha = 0.16f * beaconPulse), radius = 56f * (0.85f + 0.25f * beaconPulse), center = Offset(cx, cy))
+                    drawCircle(color = Vermilion.copy(alpha = 0.35f), radius = 34f, center = Offset(cx, cy))
+                    drawCircle(color = Vermilion, radius = 14f, center = Offset(cx, cy))
                 }
             }
             }
@@ -1148,8 +1210,12 @@ private fun RemoteScreen(
         }
 
         Button(
-            onClick = { onCommand("next", "Tap") },
-            modifier = Modifier.fillMaxWidth().height(72.dp),
+            onClick = {
+                nextPressed = true
+                onCommand("next", "Tap")
+                nextPressed = false
+            },
+            modifier = Modifier.fillMaxWidth().height(72.dp).scale(nextScale),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Vermilion),
             border = BorderStroke(1.dp, VermilionDark),

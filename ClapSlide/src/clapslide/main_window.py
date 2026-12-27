@@ -171,7 +171,7 @@ class ClapSlideMainWindow(QMainWindow):
         ver.setObjectName("versionBadge")
         offline_badge = QLabel("OFFLINE VOICE", self)
         offline_badge.setStyleSheet(
-            f"background-color: #EEF5F0; color: {SAGE}; border: 1px solid #BDD2C4;"
+            f"background-color: #14241A; color: {SAGE}; border: 1px solid #264D34;"
             " border-radius: 5px; padding: 2px 7px; font-size: 9px; font-weight: 700; letter-spacing: 0.6px;"
         )
         title_row.addWidget(brand)
@@ -365,16 +365,16 @@ class ClapSlideMainWindow(QMainWindow):
         self.preset_rare_btn.clicked.connect(lambda: self._apply_preset("advance", "return", "reset"))
         self.train_btn = QPushButton("Train Voice", voice_card)
         self.train_btn.setStyleSheet(
-            f"QPushButton {{ background-color: #FDF0EC; color: {ACCENT}; border: 1px solid {ACCENT}; border-radius: 7px; padding: 8px 12px; font-size: 12px; font-weight: 700; }}"
-            f"QPushButton:hover {{ background-color: #FAE2DA; }}"
-            f"QPushButton:disabled {{ background-color: #E5DED2; color: #9A9285; border-color: #DED7C8; }}"
+            f"QPushButton {{ background-color: #291815; color: {ACCENT}; border: 1px solid {ACCENT}; border-radius: 7px; padding: 8px 12px; font-size: 12px; font-weight: 700; }}"
+            f"QPushButton:hover {{ background-color: #381F1A; }}"
+            f"QPushButton:disabled {{ background-color: #1F1F1F; color: #6E6E6E; border-color: #272727; }}"
         )
         self.train_btn.clicked.connect(self._start_voice_training)
         self.monitor_btn = QPushButton("Test Voice", voice_card)
         self.monitor_btn.setStyleSheet(
-            f"QPushButton {{ background-color: #181715; color: #FFFDFA; border: 1px solid #181715; border-radius: 7px; padding: 8px 12px; font-size: 12px; font-weight: 700; }}"
-            f"QPushButton:hover {{ background-color: #2E2C28; }}"
-            f"QPushButton:disabled {{ background-color: #E5DED2; color: #9A9285; border-color: #DED7C8; }}"
+            "QPushButton { background-color: #FFFFFF; color: #000000; border: 1px solid #FFFFFF; border-radius: 7px; padding: 8px 12px; font-size: 12px; font-weight: 700; }"
+            "QPushButton:hover { background-color: #E6E6E6; }"
+            "QPushButton:disabled { background-color: #1F1F1F; color: #6E6E6E; border-color: #272727; }"
         )
         self.monitor_btn.clicked.connect(self._toggle_mic_monitor)
         action_row.addWidget(self.preset_rare_btn, 1)
@@ -463,9 +463,9 @@ class ClapSlideMainWindow(QMainWindow):
         hint.setObjectName("muted")
         self.qr_btn = QPushButton("Bluetooth Remote (QR)", self)
         self.qr_btn.setStyleSheet(
-            f"QPushButton {{ background-color: #FFFDFA; color: {TEXT_PRIMARY}; border: 1px solid #C5BBA8;"
+            f"QPushButton {{ background-color: #1F1F1F; color: {TEXT_PRIMARY}; border: 1px solid #313131;"
             f" border-radius: 6px; padding: 5px 11px; font-size: 11px; font-weight: 700; }}"
-            f"QPushButton:hover {{ border-color: {ACCENT}; color: {ACCENT}; }}"
+            f"QPushButton:hover {{ background-color: #272727; border-color: #FFFFFF; }}"
         )
         self.qr_btn.clicked.connect(self._open_qr_dialog)
         self.log_btn = QPushButton("Open Log File", self)
@@ -662,9 +662,9 @@ class ClapSlideMainWindow(QMainWindow):
         btn_row.setSpacing(8)
         revoke_btn = QPushButton("Disconnect / New QR", dlg)
         revoke_btn.setStyleSheet(
-            f"QPushButton {{ background-color: #FDF0EC; color: {ACCENT}; border: 1px solid {ACCENT};"
+            f"QPushButton {{ background-color: #291815; color: {ACCENT}; border: 1px solid {ACCENT};"
             " border-radius: 7px; padding: 8px 12px; font-size: 12px; font-weight: 700; }}"
-            "QPushButton:hover { background-color: #FAE2DA; }"
+            "QPushButton:hover { background-color: #381F1A; }"
         )
         revoke_btn.clicked.connect(revoke_and_rotate)
         close_btn = QPushButton("Done", dlg)

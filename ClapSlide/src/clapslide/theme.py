@@ -1,29 +1,29 @@
-"""Stockholm Editorial & Braun Hardware design system for ClapSlide (zero AI colors)."""
+"""Obsidian Studio & Precision Hardware design system for ClapSlide."""
 from __future__ import annotations
 
-# Warm paper & hardware palette tokens (WCAG AA+ contrast)
-BG_CANVAS = "#F5F1E8"     # Warm alabaster paper
-BG_SURFACE = "#EFEAE0"    # Soft linen
-BG_CARD = "#FFFDFA"       # Crisp matte ivory
-BG_CARD_ALT = "#F8F4EC"   # Recessed ivory
-BG_ELEVATED = "#ECE6D9"   # Warm stone control surface
-BG_INPUT = "#F7F3EB"      # Tactile input well
+# Obsidian Studio dark palette tokens (matching clapslide.vercel.app)
+BG_CANVAS = "#000000"     # Deep obsidian canvas
+BG_SURFACE = "#181818"    # Primary surface
+BG_CARD = "#181818"       # Elevated card
+BG_CARD_ALT = "#1F1F1F"   # Secondary card well
+BG_ELEVATED = "#272727"   # Control surface
+BG_INPUT = "#111111"      # Recessed input well
 
-BORDER_SUBTLE = "#DED7C8" # Sand hairline
-BORDER_STRONG = "#C5BBA8" # Stone rule
+BORDER_SUBTLE = "#272727" # Subtle hairline
+BORDER_STRONG = "#313131" # Crisp card border
 BORDER_ACCENT = "#D14325" # Signal vermilion
 
-TEXT_PRIMARY = "#181715"   # Espresso ink
-TEXT_SECONDARY = "#59544C" # Warm slate
-TEXT_MUTED = "#837C70"     # Stone gray
+TEXT_PRIMARY = "#FFFFFF"   # Crisp white
+TEXT_SECONDARY = "#B3B3B3" # Soft silver
+TEXT_MUTED = "#7A7A7A"     # Muted steel
 
-ACCENT = "#D14325"         # Signal Vermilion (Braun / Teenage Engineering button)
-ACCENT_BRIGHT = "#E05232"
+ACCENT = "#D14325"         # Signal Vermilion
+ACCENT_BRIGHT = "#E55335"
 ACCENT_DARK = "#B2351A"
-SAGE = "#2C6E49"           # Grounded Forest Sage (live / ready indicator)
-OCHRE = "#B7791F"          # Warm Ochre (warning / launching)
-CRIMSON = "#A82424"        # Deep Crimson (stop / error)
-SLATE_BLUE = "#335C67"     # Muted Petrol (voice test)
+SAGE = "#34A853"           # Live studio green
+OCHRE = "#E5B84B"          # Warm amber
+CRIMSON = "#E05252"        # Stop / error
+SLATE_BLUE = "#5899E2"     # Voice test accent
 
 # Legacy aliases used by widgets
 ACCENT_GLOW = ACCENT
@@ -130,12 +130,12 @@ def build_stylesheet() -> str:
     }}
 
     QPushButton:hover {{
-        background-color: #E4DDD0;
-        border-color: #A89E8B;
+        background-color: #313131;
+        border-color: #4A4A4A;
     }}
 
     QPushButton:pressed {{
-        background-color: #DBD2C3;
+        background-color: #1F1F1F;
     }}
 
     QPushButton:disabled {{
@@ -145,9 +145,9 @@ def build_stylesheet() -> str:
     }}
 
     QPushButton#primaryCta {{
-        background-color: {ACCENT};
-        color: #FFFDFA;
-        border: 1px solid {ACCENT_DARK};
+        background-color: #FFFFFF;
+        color: #000000;
+        border: 1px solid #FFFFFF;
         border-radius: 8px;
         padding: 12px 20px;
         font-size: 13px;
@@ -156,23 +156,23 @@ def build_stylesheet() -> str:
     }}
 
     QPushButton#primaryCta:hover {{
-        background-color: {ACCENT_BRIGHT};
+        background-color: #E6E6E6;
     }}
 
     QPushButton#primaryCta:pressed {{
-        background-color: {ACCENT_DARK};
+        background-color: #CCCCCC;
     }}
 
     QPushButton#primaryCta:disabled {{
-        background-color: #E5DED2;
-        color: #9A9285;
+        background-color: #272727;
+        color: #6E6E6E;
         border-color: {BORDER_SUBTLE};
     }}
 
     QPushButton#stopCta {{
-        background-color: {BG_CARD};
+        background-color: #1F1F1F;
         color: {CRIMSON};
-        border: 1px solid #D5B5B5;
+        border: 1px solid #4A2828;
         border-radius: 8px;
         padding: 12px 18px;
         font-size: 13px;
@@ -180,7 +180,7 @@ def build_stylesheet() -> str:
     }}
 
     QPushButton#stopCta:hover {{
-        background-color: #FBF1F1;
+        background-color: #2D1818;
         border-color: {CRIMSON};
     }}
 
@@ -264,8 +264,8 @@ def build_stylesheet() -> str:
     }}
 
     QLineEdit:focus {{
-        border-color: {ACCENT};
-        background-color: #FFFFFF;
+        border-color: #FFFFFF;
+        background-color: #181818;
     }}
 
     QSlider::groove:horizontal {{
@@ -314,20 +314,20 @@ def build_stylesheet() -> str:
     }}
 
     QFrame#bannerWarn {{
-        background-color: #FDF6E7;
-        border: 1px solid #DFC48E;
+        background-color: #241E12;
+        border: 1px solid #59441D;
         border-radius: 7px;
     }}
 
     QFrame#bannerError {{
-        background-color: #FBEFEF;
-        border: 1px solid #DEB7B7;
+        background-color: #261414;
+        border: 1px solid #5C2828;
         border-radius: 7px;
     }}
 
     QFrame#bannerInfo {{
-        background-color: #EEF5F0;
-        border: 1px solid #BDD2C4;
+        background-color: #14241A;
+        border: 1px solid #264D34;
         border-radius: 7px;
     }}
 
