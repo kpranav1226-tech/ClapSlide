@@ -1,0 +1,9 @@
+﻿.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+node_modules/
+.gradle/
+.idea/
+*.keystore
