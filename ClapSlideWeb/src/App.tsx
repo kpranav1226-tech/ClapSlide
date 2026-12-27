@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowRight,
   BluetoothConnected,
@@ -9,14 +10,16 @@ import {
   DeviceMobile,
   DownloadSimple,
   FileArchive,
+  HandFist,
   GithubLogo,
   HandPalm,
   Microphone,
   ShieldCheck,
   Sparkle,
+  ThumbsUp,
   WarningCircle,
 } from '@phosphor-icons/react'
-import { HeroMockup } from './components/HeroMockup'
+import { HeroStage } from './components/HeroStage'
 import { Navbar } from './components/Navbar'
 import { RevealSection } from './components/RevealSection'
 import { TaglineReveal } from './components/TaglineReveal'
@@ -197,9 +200,14 @@ export function App() {
       <Navbar activeSection={activeSection} />
 
       <main id="main-content" className="pt-28">
-        {/* 1. HERO (Above the fold: single primary CTA, max-width 680px, gradient text) */}
+        {/* 1. HERO (3D Interactive Overview + Single Primary CTA) */}
         <section className="mx-auto max-w-5xl px-6 pt-12 pb-16">
-          <div className="max-w-[680px]">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-[680px]"
+          >
             <div className="inline-flex items-center gap-2 rounded-lg border border-[#313131] bg-[#181818] px-3 py-1.5">
               <Sparkle size={14} className="text-[#FFFFFF]" />
               <span className="caption-4 text-[#9B9B9B]">
@@ -241,9 +249,15 @@ export function App() {
                 Free standalone download on GitHub. Works offline on Windows 10 and 11.
               </span>
             </p>
-          </div>
+          </motion.div>
 
-          <HeroMockup />
+          <motion.div
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <HeroStage />
+          </motion.div>
         </section>
 
         {/* 2. PROBLEM TO SOLUTION */}
@@ -288,9 +302,11 @@ export function App() {
             {BENEFITS.map((item) => {
               const Icon = item.icon
               return (
-                <article
+                <motion.article
                   key={item.title}
-                  className="rounded-2xl border border-[#313131] bg-[#181818] p-2 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5"
+                  whileHover={{ y: -3 }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  className="rounded-2xl border border-[#313131] bg-[#181818] p-2"
                 >
                   <div className="h-full rounded-lg border border-[#272727] bg-[#1F1F1F] p-6">
                     <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#313131] bg-[#272727] text-[#FFFFFF]">
@@ -299,9 +315,60 @@ export function App() {
                     <h3 className="title-2 mt-4 text-[#FFFFFF]">{item.title}</h3>
                     <p className="body-6 mt-2 text-[#9B9B9B]">{item.detail}</p>
                   </div>
-                </article>
+                </motion.article>
               )
             })}
+          </div>
+
+          {/* Animated Gesture & Voice Strip */}
+          <div className="mt-8 rounded-2xl border border-[#313131] bg-[#181818] p-2">
+            <div className="grid gap-2 md:grid-cols-4">
+              {[
+                { icon: HandPalm, gesture: 'Open palm', action: 'Next slide' },
+                { icon: HandFist, gesture: 'Closed palm', action: 'First slide' },
+                { icon: ThumbsUp, gesture: 'Thumbs up', action: 'Previous slide' },
+              ].map((g) => {
+                const GIcon = g.icon
+                return (
+                  <motion.div
+                    key={g.gesture}
+                    whileHover={{ scale: 1.02 }}
+                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex items-center gap-3 rounded-lg border border-[#272727] bg-[#1F1F1F] p-4"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#313131] bg-[#272727] text-[#FFFFFF]">
+                      <GIcon size={18} />
+                    </div>
+                    <div>
+                      <p className="title-4 text-[#FFFFFF]">{g.gesture}</p>
+                      <p className="caption-4 text-[#9B9B9B]">{g.action}</p>
+                    </div>
+                  </motion.div>
+                )
+              })}
+
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[#272727] bg-[#1F1F1F] p-4">
+                <div>
+                  <p className="title-4 text-[#FFFFFF]">Voice trigger</p>
+                  <p className="caption-4 text-[#9B9B9B]">95% match gate</p>
+                </div>
+                <div className="flex items-end gap-1 h-6" aria-hidden="true">
+                  {[0.4, 0.9, 0.6, 1.0, 0.5].map((h, i) => (
+                    <motion.span
+                      key={i}
+                      animate={{ scaleY: [0.35, h, 0.4] }}
+                      transition={{
+                        duration: 1.1,
+                        repeat: Infinity,
+                        delay: i * 0.14,
+                        ease: 'easeInOut',
+                      }}
+                      className="w-1 h-full origin-bottom rounded-xs bg-[#FFFFFF]"
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </RevealSection>
 
@@ -489,11 +556,19 @@ export function App() {
                       }`}
                     />
                   </button>
-                  {isOpen && (
-                    <div className="border-t border-[#272727] px-6 py-4">
-                      <p className="body-6 text-[#9B9B9B]">{item.a}</p>
-                    </div>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                        className="border-t border-[#272727] px-6 py-4"
+                      >
+                        <p className="body-6 text-[#9B9B9B]">{item.a}</p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               )
             })}
